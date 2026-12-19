@@ -134,6 +134,11 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 .sr .v.u b{color:var(--us)}.sr .v.o b{color:var(--opp)}
 .sr .n{text-align:center;font-weight:700;font-size:14px}
 .actions{margin-top:14px}
+#upd{position:fixed;inset:0;background:rgba(8,10,13,.9);z-index:30;display:grid;place-items:center;padding:24px}
+#upd .box{background:var(--panel);border-radius:18px;padding:22px;max-width:340px;width:100%;text-align:center}
+#upd b{font-size:20px}
+#upd p{color:var(--mute);margin:8px 0 18px}
+.ver{text-align:center;color:var(--mute);font-size:12px;padding:18px 0 4px}
 </style>
 </head>
 <body>
@@ -141,6 +146,7 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 <div id="toast"></div>
 <script>
 'use strict';
+const VERSION='1.1.0'; // keep in step with sw.js
 const KEY='hoop-stats-v1';
 const CATALOG=[
   {id:'oreb',name:'Offensive rebounds',short:'Off Reb',us:1,opp:1},
@@ -181,7 +187,7 @@ const fmtDate=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'
 let V={name:'home'};
 let installEvt=null,toastT=null;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1600)}
-function go(v){V=v;render();if(v.name==='game')wake();else unwake()}
+function go(v){V=v;render();if(v.name==='game')wake();else{unwake();showUpdate()}}
 
 /* ---------- render ---------- */
 function render(){
@@ -200,7 +206,7 @@ function homeHTML(){
   const games=S.games.slice().sort((a,b)=>b.date-a.date);
   const list=games.length?games.map(g=>`<button class="card" data-act="open" data-id="${g.id}"><div class="grow"><b>vs ${esc(g.opp)}</b><span>${fmtDate(g.date)} · ${esc(g.team)}</span></div><span class="tag ${g.done?'':'live'}">${g.done?'FINAL':'IN PROGRESS'}</span></button>`).join(''):`<div class="empty">No games yet. Start one before tip-off.</div>`;
   return `<div class="scroll"><div class="hero"><div class="logo">Hoop<i>Stats</i></div><p>Team stats per quarter, courtside.</p></div>${inst}
-  <button class="btn" data-act="new">New game</button><h2>Games</h2>${list}</div>`;
+  <button class="btn" data-act="new">New game</button><h2>Games</h2>${list}<div class="ver">Hoop Stats v${VERSION}</div></div>`;
 }
 function setupHTML(){
   const d=V.d,ed=!!V.edit;
@@ -386,8 +392,28 @@ function shareImage(){
 /* ---------- boot ---------- */
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(V.name==='home')render()});
 window.addEventListener('appinstalled',()=>{installEvt=null;S.dismissed=true;save();if(V.name==='home')render()});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* New version: the new service worker waits; this prompt makes the user switch to it. Held back while counting a game. */
+let waitingSW=null,reloading=false;
+function showUpdate(){
+  if(!waitingSW||V.name==='game'||$('#upd'))return;
+  const o=document.createElement('div');o.id='upd';
+  o.innerHTML='<div class="box"><b>New version available</b><p>Update Hoop Stats to continue. Your saved games are kept.</p><button class="btn" data-act="update">Update now</button></div>';
+  document.body.appendChild(o);
+}
+ACT.update=()=>{try{sessionStorage.setItem('hs-updated','1')}catch(e){}if(waitingSW)waitingSW.postMessage('skip');setTimeout(()=>location.reload(),3000)};
+function initSW(){
+  if(!('serviceWorker' in navigator))return;
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    const found=w=>{if(!w)return;const chk=()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){waitingSW=w;showUpdate()}};chk();w.addEventListener('statechange',chk)};
+    found(reg.waiting);
+    reg.addEventListener('updatefound',()=>found(reg.installing));
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
+  }).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading||!waitingSW)return;reloading=true;location.reload()});
+}
+initSW();
 render();
+try{if(sessionStorage.getItem('hs-updated')){sessionStorage.removeItem('hs-updated');toast('Updated to v'+VERSION)}}catch(e){}
 </script>
 </body>
 </html>
