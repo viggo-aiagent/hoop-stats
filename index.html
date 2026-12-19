@@ -43,8 +43,22 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 .card .grow{flex:1;min-width:0}
 .tag{font-size:11px;font-weight:800;letter-spacing:.08em;padding:4px 8px;border-radius:99px;background:var(--panel2);color:var(--mute)}
 .tag.live{background:rgba(53,196,124,.16);color:var(--ok)}
-.empty{color:var(--mute);text-align:center;padding:28px 12px;font-size:15px}
-.hero{padding:26px 4px 18px}
+.empty{color:var(--mute);text-align:center;padding:40px 24px;font-size:15px;line-height:1.4}
+.empty b{display:block;color:var(--text);font-size:17px;margin-bottom:4px}
+.gcard{display:block;width:100%;text-align:left;background:var(--panel);border-radius:16px;padding:12px 14px 10px;margin-bottom:10px;border:1.5px solid transparent}
+.gcard.live{border-color:rgba(53,196,124,.55)}
+.gcard:active{background:var(--panel2)}
+.trow{display:flex;align-items:center;gap:10px;height:32px;font-size:17px;font-weight:700;width:100%;min-width:0;overflow:hidden}
+.trow .dot{width:12px;height:12px;border-radius:50%;flex:none;border:1px solid var(--line)}
+.trow .nm{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow .sc{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums;min-width:2ch;text-align:right;margin-left:auto;padding-left:8px;flex:none}
+.trow em{flex:none;font-style:normal;font-size:13px;font-weight:600;color:var(--mute);margin-left:-3px}
+.trow.lose{color:var(--mute);font-weight:600}
+.gfoot{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:9px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.gfoot span:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gfoot .go{font-weight:800;color:var(--text)}
+.gcard.live .go{color:var(--ok)}
+.hero{padding:18px 4px 14px}
 .hero .logo{font-size:30px;font-weight:900;letter-spacing:-.02em}
 .hero .logo i{font-style:normal;color:#ff7a1a}
 .hero p{margin:4px 0 0;color:var(--mute)}
@@ -208,7 +222,7 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION='1.5.1'; // keep in step with sw.js
+const VERSION='1.6.0'; // keep in step with sw.js
 const KEY='hoop-stats-v1';
 const CATALOG=[
   {id:'oreb',name:'Offensive rebounds',short:'Off Reb',us:1,opp:1},
@@ -272,9 +286,16 @@ function homeHTML(){
     else if(ios)inst=`<div class="install"><div class="grow">To install: tap Share, then “Add to Home Screen”.</div><button class="x" data-act="noinstall">✕</button></div>`;
   }
   const games=S.games.slice().sort((a,b)=>(startedAt(b)||b.date)-(startedAt(a)||a.date));
-  const list=games.length?games.map(g=>`<button class="card" data-act="open" data-id="${g.id}"><div class="grow"><b>${esc(g.team)} vs ${esc(g.opp)}</b>${g.win?`<span class="res">${esc(resultText(g))}</span>`:''}<span>${startedAt(g)?fmtWhen(g):'Set up '+fmtDate(g.date)}</span></div><span class="tag ${g.done||!startedAt(g)?'':'live'}">${g.done?'FINAL':startedAt(g)?'IN PROGRESS':'NOT STARTED'}</span></button>`).join(''):`<div class="empty">No games yet. Start one before tip-off.</div>`;
+  // each game is a small scoreboard: one row per team (left team on top), winner emphasised, status in the footer
+  const card=g=>{const K=cols(g),st=g.done?'done':startedAt(g)?'live':'new',sc=g.score;
+    const row=t=>`<div class="trow ${g.win===t?'win':g.win&&g.win!=='draw'?'lose':''}"><i class="dot" style="background:${K[t]}"></i><span class="nm">${esc(tname(g,t))}</span>${g.win===t?'<em>won</em>':''}${sc?`<b class="sc">${sc[t]}</b>`:''}</div>`;
+    const tag=st==='live'?`Live · ${g.periods[g.cur]}`:g.win==='draw'?'Draw':''; // the section heading already says finished / not started
+    return `<button class="gcard ${st}" data-act="open" data-id="${g.id}">${ord(g).map(row).join('')}
+      <div class="gfoot"><span>${startedAt(g)?fmtWhen(g):'Set up '+fmtDate(g.date)}</span>${tag?`<span class="tag ${st==='live'?'live':''}">${tag}</span>`:''}<span class="go">${st==='done'?'Summary':st==='live'?'Continue':'Start'} ›</span></div></button>`};
+  const sect=(title,st)=>{const a=games.filter(g=>(g.done?'done':startedAt(g)?'live':'new')===st);return a.length?`<h2>${title}</h2>${a.map(card).join('')}`:''};
+  const list=games.length?sect('In progress','live')+sect('Not started','new')+sect('Finished','done'):`<div class="empty"><b>No games yet</b>Tap New game to set one up. You can prepare it before game day.</div>`;
   return `<div class="scroll"><div class="hero"><div class="logo">Hoop<i>Stats</i></div><p>Team stats per quarter, courtside.</p></div>${inst}
-  <button class="btn" data-act="new">New game</button><h2>Games</h2>${list}</div><div class="ver">v${VERSION}</div>`;
+  <button class="btn" data-act="new">New game</button>${list}</div><div class="ver">v${VERSION}</div>`;
 }
 function setupHTML(){
   const d=V.d,ed=!!V.edit,O=ord(d);
