@@ -24,10 +24,10 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 input{font:inherit;color:inherit}
 #app{height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.bar{display:flex;align-items:center;gap:8px;padding:10px 12px;min-height:56px}
+.bar{display:flex;align-items:center;gap:6px;padding:10px 12px;min-height:56px}
 .bar h1{font-size:18px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
 .bar h1 .u{color:var(--us)} .bar h1 .o{color:var(--opp)} .bar h1 small{color:var(--mute);font-weight:500;padding:0 4px}
-.ib{min-width:44px;height:44px;border-radius:12px;background:var(--panel2);display:grid;place-items:center;font-size:15px;font-weight:700;padding:0 12px}
+.ib{min-width:44px;height:44px;border-radius:12px;background:var(--panel2);display:grid;place-items:center;font-size:15px;font-weight:700;padding:0 10px}
 .ib.on{background:var(--bad);color:#fff}
 .ib:disabled{opacity:.35}
 .scroll{flex:1;overflow-y:auto;padding:4px 12px 16px;-webkit-overflow-scrolling:touch}
@@ -55,23 +55,35 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 .install .x{color:var(--mute)}
 
 /* setup */
-label.f{display:block;margin:0 0 12px}
-label.f span{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 4px 6px;font-weight:700}
-label.f input,.add input{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:18px;outline:0;-webkit-user-select:text;user-select:text}
-label.f input:focus,.add input:focus{border-color:#ff7a1a}
-.srow{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid var(--line)}
-.srow .n{flex:1;min-width:0;font-size:16px}
-.pill{min-width:64px;height:40px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--mute);font-weight:800;font-size:13px}
-.pill.us.on{background:var(--us);border-color:var(--us);color:var(--us-ink)}
-.pill.opp.on{background:var(--opp);border-color:var(--opp);color:var(--opp-ink)}
-.sw{display:flex;gap:8px;margin:-4px 2px 16px}
-.sw button{flex:1;aspect-ratio:1;max-width:40px;border-radius:50%;border:2px solid var(--line)}
-.sw button.on{box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--text)}
-.del{width:32px;height:40px;color:var(--mute);font-size:20px}
-.shead{display:flex;gap:8px;padding:0 4px 6px;font-size:13px;color:var(--mute)}
-.shead .n{flex:1}.shead div:not(.n){width:64px;text-align:center}
-.add{display:flex;gap:8px;margin-top:12px}
-.add input{font-size:16px;padding:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tcard{background:var(--panel);border-radius:16px;padding:10px;border-top:5px solid var(--us);min-width:0}
+.tcard.opp{border-top-color:var(--opp)}
+.tcard span{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:var(--us);margin:0 2px 6px}
+.tcard.opp span{color:var(--opp)}
+.tcard input,.add input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 10px;font-size:16px;font-weight:700;outline:0;-webkit-user-select:text;user-select:text;min-width:0}
+.tcard input:focus,.add input:focus{border-color:var(--text)}
+.sw{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px;justify-items:center}
+.sw button{width:100%;max-width:36px;aspect-ratio:1;border-radius:50%;border:2px solid var(--line)}
+.sw button.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--text)}
+.shead{padding:0 4px 8px;font-size:13px;color:var(--mute)}
+.srow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.srow.cust{grid-template-columns:1fr 1fr 30px}
+.st{display:flex;align-items:center;justify-content:space-between;gap:6px;height:50px;padding:0 10px 0 12px;border-radius:14px;border:1px dashed var(--line);color:var(--mute);min-width:0;text-align:left}
+.st .n{font-size:13px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;line-height:1.1;overflow:hidden;max-height:2.2em;overflow-wrap:anywhere}
+.st i{flex:none;width:34px;height:20px;border-radius:99px;background:var(--panel2);position:relative}
+.st i::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--mute);transition:left .12s}
+.st{border-width:2px}
+.st.on{border-style:solid;color:var(--text)}
+.st.us.on{border-color:var(--us)}
+.st.opp.on{border-color:var(--opp)}
+.st.us.on i{background:var(--us)}
+.st.opp.on i{background:var(--opp)}
+.st.on i::after{left:17px}
+.st.us.on i::after{background:var(--us-ink)}
+.st.opp.on i::after{background:var(--opp-ink)}
+.del{height:50px;color:var(--mute);font-size:18px}
+.add{display:flex;gap:8px;margin-top:4px}
+.add input{background:var(--panel);font-weight:500;padding:12px}
 .add button{background:var(--panel2);border-radius:12px;padding:0 16px;font-weight:800}
 
 /* game */
@@ -85,28 +97,28 @@ label.f input:focus,.add input:focus{border-color:#ff7a1a}
 .teams{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 6px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;text-align:center}
 .teams div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .teams .u{color:var(--us)}.teams .o{color:var(--opp)}
-.grid{flex:1;display:flex;flex-direction:column;gap:8px;padding:0 12px 12px;overflow-y:auto;min-height:0}
-.row{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:74px;max-height:120px}
-.tile{position:relative;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;overflow:hidden;padding:4px}
+.grid{flex:1;display:flex;flex-direction:column;gap:8px;padding:0 12px 12px;overflow-y:auto;min-height:0;container-type:size;--n:7}
+.row{flex:1 1 0;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:54px}
+.tile{position:relative;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;overflow:hidden;padding:2px 4px;line-height:1.1}
 .tile.us{background:var(--us);box-shadow:inset 0 -4px 0 var(--us-d);color:var(--us-ink)}
 .tile.opp{background:var(--opp);box-shadow:inset 0 -4px 0 var(--opp-d);color:var(--opp-ink)}
 .tile.none{background:transparent;border:1px dashed var(--line)}
-.tile .lab{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;opacity:.85;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.tile .num{font-size:36px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;margin:1px 0}
-.tile .sub{font-size:11px;font-weight:700;opacity:.75;font-variant-numeric:tabular-nums}
+.tile .lab{font-size:12px;font-size:clamp(11px,calc(100cqh / var(--n) * .15),16px);font-weight:800;letter-spacing:.05em;text-transform:uppercase;opacity:.85;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tile .num{font-size:36px;font-size:clamp(24px,calc(100cqh / var(--n) * .44),72px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;margin:1px 0}
+.tile .sub{font-size:11px;font-size:clamp(10px,calc(100cqh / var(--n) * .13),14px);font-weight:700;opacity:.75;font-variant-numeric:tabular-nums}
 .tile:active{filter:brightness(.88)}
 .tile.pop .num{animation:pop .18s ease-out}
 @keyframes pop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
 .minus .tile.us,.minus .tile.opp{outline:3px dashed var(--bad);outline-offset:-3px}
 .total .tile.us{background:transparent;box-shadow:none;border:2px solid var(--us);color:var(--us)}
 .total .tile.opp{background:transparent;box-shadow:none;border:2px solid var(--opp);color:var(--opp)}
-.total .tile .sub{font-size:13px;opacity:.9;color:var(--text)}
-.total .tile .num{font-size:30px}
-.total .tile .lab{font-size:11px}
+.total .tile .sub{font-size:clamp(11px,calc(100cqh / var(--n) * .15),16px);opacity:.9;color:var(--text)}
+.total .tile .num{font-size:clamp(22px,calc(100cqh / var(--n) * .38),64px)}
 .steps{display:flex;gap:4px;width:100%;padding:0 4px;margin-top:2px}
-.steps button{flex:1;height:26px;border-radius:8px;background:rgba(0,0,0,.22);font-weight:900;font-size:13px}
+.steps button{flex:1;height:clamp(22px,calc(100cqh / var(--n) * .26),40px);border-radius:8px;background:rgba(0,0,0,.22);font-weight:900;font-size:13px}
 .tile.pts{justify-content:flex-start;padding-top:6px}
-.tile.pts .num{font-size:28px}
+.tile.pts .num{font-size:clamp(20px,calc(100cqh / var(--n) * .3),48px)}
+.tile.pts .sub{display:none}
 #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#fff;color:#0f1318;font-weight:700;font-size:14px;padding:10px 16px;border-radius:99px;opacity:0;pointer-events:none;transition:.18s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;z-index:9}
 #toast.show{opacity:1;transform:translateX(-50%)}
 
@@ -163,6 +175,7 @@ function load(){
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save to phone storage')}}
 const allStats=()=>CATALOG.concat(S.custom.map(c=>({id:c.id,name:c.name,short:c.name,us:1,opp:1,custom:1})));
 const game=id=>S.games.find(g=>g.id===id);
+const statList=()=>{const a=allStats();if(V.edit){const g=game(V.edit);g.stats.forEach(s=>{if(!a.some(x=>x.id===s.id))a.push({id:s.id,name:s.name,short:s.short})})}return a};
 const fmtDate=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
 
 let V={name:'home'};
@@ -190,22 +203,20 @@ function homeHTML(){
   <button class="btn" data-act="new">New game</button><h2>Games</h2>${list}</div>`;
 }
 function setupHTML(){
-  const d=V.d;
-  const rows=allStats().map(s=>{const x=d.sel[s.id]||{};return `<div class="srow"><div class="n">${esc(s.name)}</div>
-    <button class="pill us ${x.us?'on':''}" data-act="tog" data-id="${s.id}" data-t="us">US</button>
-    <button class="pill opp ${x.opp?'on':''}" data-act="tog" data-id="${s.id}" data-t="opp">OPP</button>
-    ${s.custom?`<button class="del" data-act="delstat" data-id="${s.id}">✕</button>`:''}</div>`}).join('');
+  const d=V.d,ed=!!V.edit;
   const sw=t=>`<div class="sw">${COLORS.map(c=>`<button style="background:${c}" class="${d[t+'Col']===c?'on':''}" data-act="color" data-t="${t}" data-c="${c}" aria-label="colour"></button>`).join('')}</div>`;
-  return `<div class="bar"><button class="ib" data-act="home">‹</button><h1>New game</h1></div>
+  const team=(t,id,lab,ph)=>`<div class="tcard ${t}"><span>${lab}</span><input id="${id}" value="${esc(d[id])}" placeholder="${ph}" autocomplete="off" autocapitalize="words" enterkeyhint="done">${sw(t)}</div>`;
+  const st=(s,t)=>{const on=(d.sel[s.id]||{})[t];return `<button class="st ${t} ${on?'on':''}" role="switch" aria-checked="${!!on}" data-act="tog" data-id="${s.id}" data-t="${t}"><span class="n">${esc(s.short||s.name)}</span><i></i></button>`};
+  const rows=statList().map(s=>`<div class="srow ${s.custom?'cust':''}">${st(s,'us')}${st(s,'opp')}${s.custom?`<button class="del" data-act="delstat" data-id="${s.id}" aria-label="Remove stat">✕</button>`:''}</div>`).join('');
+  return `<div class="bar"><button class="ib" data-act="${ed?'backgame':'home'}">‹</button><h1>${ed?'Game settings':'New game'}</h1></div>
   <div class="scroll">
-    <label class="f"><span>Opponent</span><input id="opp" value="${esc(d.opp)}" placeholder="Opponent name" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label>${sw('opp')}
-    <label class="f"><span>Our team</span><input id="team" value="${esc(d.team)}" placeholder="Our team name" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label>${sw('us')}
+    <div class="two">${team('us','team','Our team','Team name')}${team('opp','opp','Opponent','Opponent name')}</div>
     <h2>Stats to track</h2>
-    <div class="shead"><div class="n">Switch on or off per team. Remembered for next game.</div></div>
+    <div class="shead">${ed?'Tap a card to switch it on or off. Counts so far are kept.':'Tap a card to switch it on or off. Remembered for next game.'}</div>
     ${rows}
     <div class="add"><input id="cname" placeholder="Add your own stat" maxlength="18" autocomplete="off" enterkeyhint="done"><button data-act="addstat">Add</button></div>
   </div>
-  <div class="foot"><button class="btn" data-act="start">Start game</button></div>`;
+  <div class="foot"><button class="btn" data-act="${ed?'saveedit':'start'}">${ed?'Save changes':'Start game'}</button></div>`;
 }
 function tileHTML(g,s,t){
   if(!s[t])return `<div class="tile none"></div>`;
@@ -221,10 +232,11 @@ function gameHTML(){
   return `<div class="bar"><button class="ib" data-act="home">‹</button><h1><small style="padding-left:0">vs</small><span class="o">${esc(g.opp)}</span></h1>
     <button class="ib" data-act="undo" ${g.log.length?'':'disabled'}>↶</button>
     <button class="ib ${V.minus?'on':''}" data-act="minus">−1</button>
+    <button class="ib" data-act="settings" aria-label="Game settings">⚙</button>
     <button class="ib" data-act="end">End</button></div>
   <div class="periods">${chips}<button class="pc ot" data-act="ot">+OT</button><button class="pc tot ${V.total?'on':''}" data-act="total">Total</button></div>
   <div class="teams"><div class="u">${esc(g.team)}</div><div class="o">${esc(g.opp)}</div></div>
-  <div class="grid ${V.total?'total':''} ${V.minus?'minus':''}">${g.stats.map(s=>`<div class="row">${tileHTML(g,s,'us')}${tileHTML(g,s,'opp')}</div>`).join('')}</div>`;
+  <div class="grid ${V.total?'total':''} ${V.minus?'minus':''}" style="--n:${g.stats.length}">${g.stats.map(s=>`<div class="row">${tileHTML(g,s,'us')}${tileHTML(g,s,'opp')}</div>`).join('')}</div>`;
 }
 function summaryHTML(){
   const g=game(V.id);
@@ -276,16 +288,27 @@ const ACT={
   new(){go({name:'setup',d:newDraft()})},
   home(){go({name:'home'})},
   open(el){const g=game(el.dataset.id);if(!g)return;go(g.done?{name:'summary',id:g.id}:{name:'game',id:g.id,total:false,minus:false})},
-  tog(el){const x=V.d.sel[el.dataset.id]||(V.d.sel[el.dataset.id]={});x[el.dataset.t]=!x[el.dataset.t];el.classList.toggle('on',x[el.dataset.t])},
+  tog(el){const x=V.d.sel[el.dataset.id]||(V.d.sel[el.dataset.id]={});x[el.dataset.t]=!x[el.dataset.t];el.classList.toggle('on',x[el.dataset.t]);el.setAttribute('aria-checked',!!x[el.dataset.t])},
   addstat(){readDraft();const i=$('#cname'),n=i.value.trim();if(!n)return;const id='c'+Date.now().toString(36);S.custom.push({id,name:n});V.d.sel[id]={us:true,opp:true};save();render();const sc=$('.scroll');sc.scrollTop=sc.scrollHeight},
   delstat(el){readDraft();S.custom=S.custom.filter(c=>c.id!==el.dataset.id);delete V.d.sel[el.dataset.id];save();render()},
   color(el){readDraft();const d=V.d,t=el.dataset.t,o=t==='us'?'opp':'us',c=el.dataset.c;
     if(d[o+'Col']===c)d[o+'Col']=d[t+'Col'];d[t+'Col']=c;const y=$('.scroll').scrollTop;render();$('.scroll').scrollTop=y},
   start:startGame,
+  settings(){const g=game(V.id),c=cols(g),sel={};g.stats.forEach(s=>sel[s.id]={us:!!s.us,opp:!!s.opp});
+    go({name:'setup',edit:g.id,d:{opp:g.opp,team:g.team,sel,usCol:c.us,oppCol:c.opp}})},
+  backgame(){go({name:'game',id:V.edit,total:false,minus:false})},
+  saveedit(){readDraft();const d=V.d,g=game(V.edit);
+    const stats=statList().filter(s=>d.sel[s.id]&&(d.sel[s.id].us||d.sel[s.id].opp)).map(s=>{
+      const o={id:s.id,name:s.name,short:s.short,us:!!d.sel[s.id].us,opp:!!d.sel[s.id].opp};if(s.steps)o.steps=s.steps;return o});
+    if(!stats.length){toast('Pick at least one stat');return}
+    const z=()=>g.periods.map(()=>0);
+    stats.forEach(s=>{if(!g.c[s.id])g.c[s.id]={us:z(),opp:z()}});
+    g.stats=stats;g.team=d.team||'Us';g.opp=d.opp||'Opponent';g.usCol=d.usCol;g.oppCol=d.oppCol;save();
+    go({name:'game',id:g.id,total:false,minus:false})},
   period(el){const g=game(V.id);g.cur=+el.dataset.i;V.total=false;save();render()},
   total(){V.total=!V.total;render()},
   ot(){const g=game(V.id);const n=g.periods.filter(p=>p.startsWith('OT')).length;if(n>=3){toast('Max 3 overtimes');return}
-    g.periods.push('OT'+(n?n+1:''));g.stats.forEach(s=>{g.c[s.id].us.push(0);g.c[s.id].opp.push(0)});g.cur=g.periods.length-1;V.total=false;save();render()},
+    g.periods.push('OT'+(n?n+1:''));Object.keys(g.c).forEach(k=>{g.c[k].us.push(0);g.c[k].opp.push(0)});g.cur=g.periods.length-1;V.total=false;save();render()},
   minus(){V.minus=!V.minus;render();if(V.minus)toast('Minus mode: taps subtract')},
   undo,
   end(){const g=game(V.id);g.done=true;save();go({name:'summary',id:g.id})},
