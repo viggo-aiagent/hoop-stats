@@ -138,7 +138,7 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 #upd .box{background:var(--panel);border-radius:18px;padding:22px;max-width:340px;width:100%;text-align:center}
 #upd b{font-size:20px}
 #upd p{color:var(--mute);margin:8px 0 18px}
-.ver{text-align:center;color:var(--mute);font-size:12px;padding:18px 0 4px}
+.ver{text-align:center;color:var(--mute);font-size:11px;opacity:.6;padding:6px 0 8px}
 </style>
 </head>
 <body>
@@ -146,7 +146,7 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION='1.1.0'; // keep in step with sw.js
+const VERSION='1.1.1'; // keep in step with sw.js
 const KEY='hoop-stats-v1';
 const CATALOG=[
   {id:'oreb',name:'Offensive rebounds',short:'Off Reb',us:1,opp:1},
@@ -206,7 +206,7 @@ function homeHTML(){
   const games=S.games.slice().sort((a,b)=>b.date-a.date);
   const list=games.length?games.map(g=>`<button class="card" data-act="open" data-id="${g.id}"><div class="grow"><b>vs ${esc(g.opp)}</b><span>${fmtDate(g.date)} · ${esc(g.team)}</span></div><span class="tag ${g.done?'':'live'}">${g.done?'FINAL':'IN PROGRESS'}</span></button>`).join(''):`<div class="empty">No games yet. Start one before tip-off.</div>`;
   return `<div class="scroll"><div class="hero"><div class="logo">Hoop<i>Stats</i></div><p>Team stats per quarter, courtside.</p></div>${inst}
-  <button class="btn" data-act="new">New game</button><h2>Games</h2>${list}<div class="ver">Hoop Stats v${VERSION}</div></div>`;
+  <button class="btn" data-act="new">New game</button><h2>Games</h2>${list}</div><div class="ver">v${VERSION}</div>`;
 }
 function setupHTML(){
   const d=V.d,ed=!!V.edit;
