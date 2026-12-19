@@ -154,6 +154,33 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 .btn.back{background:var(--text);color:#0f1318;width:auto;padding:0 20px;font-size:16px;white-space:nowrap;flex:none}
 .ib.showb{flex:1;justify-content:center;display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:transparent}
 
+/* result prompt */
+#res{position:fixed;inset:0;background:rgba(8,10,13,.9);z-index:15;display:grid;place-items:center;padding:16px;overflow-y:auto}
+#res .box{background:var(--panel);border-radius:18px;padding:18px 16px 16px;max-width:400px;width:100%;position:relative}
+#res .box>b{font-size:20px;display:block}
+#res p{color:var(--mute);margin:4px 0 14px;font-size:14px}
+#res .x{position:absolute;top:10px;right:10px;width:40px;height:40px;color:var(--mute);font-size:18px}
+.rc{min-width:0;display:flex;flex-direction:column;gap:8px}
+.rw{height:84px;border-radius:14px;border:2px solid var(--us);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 6px;min-width:0}
+.rc.opp .rw{border-color:var(--opp)}
+.rw span{font-weight:800;font-size:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rw i{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;visibility:hidden}
+.rc.on .rw i{visibility:visible}
+.rc.us.on .rw{background:var(--us);color:var(--us-ink)}
+.rc.opp.on .rw{background:var(--opp);color:var(--opp-ink)}
+.rc input{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 10px;font-size:20px;font-weight:800;text-align:center;outline:0;-webkit-user-select:text;user-select:text}
+.rc input:focus{border-color:var(--text)}
+.rc input::placeholder{font-size:14px;font-weight:500}
+.pc.draw{display:block;width:100%;flex:none;height:42px;margin:10px 0 14px;font-size:14px;border:1.5px solid var(--line);background:transparent}
+.pc.draw.on{background:var(--text);color:#0f1318;border-color:var(--text)}
+.card .res{display:block;font-weight:800;font-size:14px;color:var(--text);margin:1px 0}
+.sumr{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;padding:0 14px 8px;align-items:start}
+.sumr>div:last-child{text-align:right}
+.sumr b{font-size:34px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;display:block}
+.sumr .u{color:var(--us)}.sumr .o{color:var(--opp)}
+.sumr i{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.sumr small{color:var(--mute);font-weight:800;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+
 /* summary */
 .sum{background:var(--panel);border-radius:16px;overflow:hidden}
 .sumh{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;padding:16px 14px 6px;align-items:baseline;font-weight:900;font-size:19px}
@@ -181,7 +208,7 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION='1.4.0'; // keep in step with sw.js
+const VERSION='1.5.0'; // keep in step with sw.js
 const KEY='hoop-stats-v1';
 const CATALOG=[
   {id:'oreb',name:'Offensive rebounds',short:'Off Reb',us:1,opp:1},
@@ -220,6 +247,10 @@ const ord=o=>o&&o.flip?['opp','us']:['us','opp']; // which team is drawn on the 
 const tname=(g,t)=>t==='us'?g.team:g.opp;
 const statList=()=>{const a=allStats();if(V.edit){const g=game(V.edit);g.stats.forEach(s=>{if(!a.some(x=>x.id===s.id))a.push({id:s.id,name:s.name,short:s.short})})}return a};
 const fmtDate=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+// The game's date is when counting started, not when the game was set up (it can be prepared days ahead).
+const totalCount=g=>Object.keys(g.c).reduce((n,k)=>n+sum(g.c[k].us)+sum(g.c[k].opp),0);
+const startedAt=g=>g.started||(totalCount(g)?g.date:0); // games saved before this was tracked fall back to their creation date
+const fmtWhen=g=>{const t=startedAt(g);return t?fmtDate(t)+', '+new Date(t).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}):'Not started'};
 
 let V={name:'home'};
 let installEvt=null,toastT=null;
@@ -240,8 +271,8 @@ function homeHTML(){
     if(installEvt)inst=`<div class="install"><div class="grow">Install Hoop Stats on your home screen. Works offline.</div><button class="go" data-act="install">Install</button><button class="x" data-act="noinstall">✕</button></div>`;
     else if(ios)inst=`<div class="install"><div class="grow">To install: tap Share, then “Add to Home Screen”.</div><button class="x" data-act="noinstall">✕</button></div>`;
   }
-  const games=S.games.slice().sort((a,b)=>b.date-a.date);
-  const list=games.length?games.map(g=>`<button class="card" data-act="open" data-id="${g.id}"><div class="grow"><b>${esc(g.team)} vs ${esc(g.opp)}</b><span>${fmtDate(g.date)}</span></div><span class="tag ${g.done?'':'live'}">${g.done?'FINAL':'IN PROGRESS'}</span></button>`).join(''):`<div class="empty">No games yet. Start one before tip-off.</div>`;
+  const games=S.games.slice().sort((a,b)=>(startedAt(b)||b.date)-(startedAt(a)||a.date));
+  const list=games.length?games.map(g=>`<button class="card" data-act="open" data-id="${g.id}"><div class="grow"><b>${esc(g.team)} vs ${esc(g.opp)}</b>${g.win?`<span class="res">${esc(resultText(g))}</span>`:''}<span>${startedAt(g)?fmtWhen(g):'Set up '+fmtDate(g.date)}</span></div><span class="tag ${g.done||!startedAt(g)?'':'live'}">${g.done?'FINAL':startedAt(g)?'IN PROGRESS':'NOT STARTED'}</span></button>`).join(''):`<div class="empty">No games yet. Start one before tip-off.</div>`;
   return `<div class="scroll"><div class="hero"><div class="logo">Hoop<i>Stats</i></div><p>Team stats per quarter, courtside.</p></div>${inst}
   <button class="btn" data-act="new">New game</button><h2>Games</h2>${list}</div><div class="ver">v${VERSION}</div>`;
 }
@@ -269,6 +300,30 @@ function otHTML(){
   return `<h2>Overtime</h2><div class="shead">Periods: ${g.periods.join(' · ')}${n?`. ${p} has ${n} count${n>1?'s':''}.`:''}</div>
     <button class="btn danger" data-act="rmot">${V.confirmOT?`Tap again to delete ${p} and its ${n} count${n>1?'s':''}`:`Remove ${p}`}</button>`;
 }
+const resultText=g=>{if(!g.win)return '';const sc=g.score;
+  if(g.win==='draw')return 'Draw'+(sc?` ${sc.us}–${sc.opp}`:'');
+  const l=g.win==='us'?'opp':'us';return `${tname(g,g.win)} won`+(sc?` ${sc[g.win]}–${sc[l]}`:'')};
+function resHTML(){
+  if(!V.res)return '';const g=game(V.id),r=V.res;
+  const card=t=>`<div class="rc ${t} ${r.win===t?'on':''}"><button class="rw" data-act="reswin" data-t="${t}"><span>${esc(tname(g,t))}</span><i>Winner</i></button>
+    <input id="rs-${t}" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="Score (optional)" value="${esc(r[t])}" autocomplete="off" enterkeyhint="done"></div>`;
+  return `<div id="res"><div class="box"><button class="x" data-act="rescancel" aria-label="Cancel">✕</button>
+    <b>Who won?</b><p>Tap the winner, or type the final score.</p>
+    <div class="two">${ord(g).map(card).join('')}</div>
+    <button class="pc draw ${r.win==='draw'?'on':''}" data-act="reswin" data-t="draw">Draw</button>
+    <button class="btn" data-act="ressave">Save result</button>
+    <button class="btn alt" data-act="resskip">${V.name==='game'?'End without a result':'Remove result'}</button></div></div>`;
+}
+const num=v=>/^\d{1,3}$/.test(v)?+v:null;
+function readRes(){const r=V.res;if(!r)return;['us','opp'].forEach(t=>{const i=$('#rs-'+t);if(i)r[t]=i.value.trim()});
+  const a=num(r.us),b=num(r.opp);if(a!==null&&b!==null)r.win=a>b?'us':b>a?'opp':'draw'}
+function resSync(){const r=V.res;if(!r)return;document.querySelectorAll('#res .rc').forEach(c=>c.classList.toggle('on',c.classList.contains(r.win)));
+  const d=$('#res .draw');if(d)d.classList.toggle('on',r.win==='draw')}
+function openRes(){const g=game(V.id),p=g.stats.find(s=>s.id==='pts'&&s.us&&s.opp);
+  // prefill from a saved score, or from the Points stat when both teams track it
+  const sc=g.score||(p&&totalCount(g)?{us:sum(g.c.pts.us),opp:sum(g.c.pts.opp)}:null);
+  V.res={win:g.win||'',us:sc?String(sc.us):'',opp:sc?String(sc.opp):''};readResFromState();render()}
+function readResFromState(){const r=V.res,a=num(r.us),b=num(r.opp);if(a!==null&&b!==null)r.win=a>b?'us':b>a?'opp':'draw'}
 function tileHTML(g,s,t){
   if(!s[t])return `<div class="tile none"></div>`;
   const v=g.c[s.id][t],tot=sum(v);
@@ -287,7 +342,7 @@ function gameHTML(){
     <button class="ib" data-act="end">End</button></div>
   <div class="periods">${chips}<button class="pc ot" data-act="ot">+OT</button><button class="pc tot ${V.total?'on':''}" data-act="total">Total</button></div>
   <div class="teams">${O.map(t=>`<div class="${t==='us'?'u':'o'}">${esc(tname(g,t))}</div>`).join('')}</div>
-  <div class="grid ${V.total?'total':''} ${V.minus?'minus':''}" style="--n:${g.stats.length}">${g.stats.map(s=>`<div class="row">${tileHTML(g,s,O[0])}${tileHTML(g,s,O[1])}</div>`).join('')}</div>`;
+  <div class="grid ${V.total?'total':''} ${V.minus?'minus':''}" style="--n:${g.stats.length}">${g.stats.map(s=>`<div class="row">${tileHTML(g,s,O[0])}${tileHTML(g,s,O[1])}</div>`).join('')}</div>${resHTML()}`;
 }
 function showHTML(){
   const g=game(V.id),T=V.p==='T',per=T?'Total':g.periods[V.p],n=g.stats.length;
@@ -328,12 +383,14 @@ function summaryHTML(){
   return `<div class="bar"><button class="ib" data-act="home">‹</button><h1>Game summary</h1></div>
   <div class="scroll"><div class="sum">
     <div class="sumh"><div class="${L==='us'?'u':'o'}">${esc(tname(g,L))}</div><small>vs</small><div class="${R==='us'?'u':'o'}">${esc(tname(g,R))}</div></div>
-    <div class="sumd"><span>${fmtDate(g.date)}</span><span>${g.periods.join(' · ')}</span></div>
+    ${g.win?`<div class="sumr">${[L,R].map((t,i)=>`${i?`<small>${g.win==='draw'?'Draw':''}</small>`:''}<div class="${t==='us'?'u':'o'}">${g.score?`<b>${g.score[t]}</b>`:''}${g.win===t?'<i>Winner</i>':''}</div>`).join('')}</div>`:''}
+    <div class="sumd"><span>${fmtWhen(g)}</span><span>${g.periods.join(' · ')}</span></div>
     ${g.stats.map(s=>`<div class="sr"><div class="v ${L==='us'?'u':'o'}">${cell(s,L)}</div><div class="n">${esc(s.short)}</div><div class="v ${R==='us'?'u':'o'}">${cell(s,R)}</div>${cmp(s)}</div>`).join('')}
   </div>
   <div class="actions"><button class="btn" data-act="share">Share as image</button>
+  <button class="btn alt" data-act="editres">${g.win?'Edit result':'Add result'}</button>
   <button class="btn alt" data-act="resume">Back to counting</button>
-  <button class="btn danger" data-act="delgame">${V.confirmDel?'Tap again to delete this game':'Delete game'}</button></div></div>`;
+  <button class="btn danger" data-act="delgame">${V.confirmDel?'Tap again to delete this game':'Delete game'}</button></div></div>${resHTML()}`;
 }
 
 /* ---------- actions ---------- */
@@ -358,13 +415,15 @@ function bump(sid,t,n){
   if(V.total){toast('Totals are read-only. Tap a quarter to count.');return}
   const v=g.c[sid][t],p=g.cur,d=V.minus?-n:n,nv=Math.max(0,v[p]+d),real=nv-v[p];
   if(!real)return;
-  v[p]=nv;g.log.push([sid,t,p,real]);if(g.log.length>300)g.log.shift();
+  if(!g.started)g.started=totalCount(g)?g.date:Date.now();
+  v[p]=nv;if(!totalCount(g))delete g.started;g.log.push([sid,t,p,real]);if(g.log.length>300)g.log.shift();
   save();if(navigator.vibrate)navigator.vibrate(12);
   render();const el=document.querySelector(`[data-tile="${sid}-${t}"]`);if(el)el.classList.add('pop');
 }
 function undo(){
   const g=game(V.id),l=g.log.pop();if(!l)return;
   const [sid,t,p,d]=l;if(g.c[sid]){g.c[sid][t][p]=Math.max(0,g.c[sid][t][p]-d)}
+  if(!totalCount(g))delete g.started;
   save();const s=g.stats.find(x=>x.id===sid);
   toast(`Undone: ${s?s.short:''} ${d>0?'+':''}${d} · ${t==='us'?g.team:g.opp} · ${g.periods[p]}`);render();
 }
@@ -382,7 +441,7 @@ const ACT={
     const keep=()=>{const y=$('.scroll').scrollTop;render();$('.scroll').scrollTop=y};
     if(otCount(g,i)&&!V.confirmOT){V.confirmOT=true;keep();return}
     const p=g.periods.pop();Object.keys(g.c).forEach(k=>{g.c[k].us.pop();g.c[k].opp.pop()});
-    g.log=g.log.filter(l=>l[2]!==i);if(g.cur>i-1)g.cur=i-1;V.confirmOT=false;save();keep();toast('Removed '+p)},
+    g.log=g.log.filter(l=>l[2]!==i);if(!totalCount(g))delete g.started;if(g.cur>i-1)g.cur=i-1;V.confirmOT=false;save();keep();toast('Removed '+p)},
   start:startGame,
   settings(){const g=game(V.id),c=cols(g),sel={};g.stats.forEach(s=>sel[s.id]={us:!!s.us,opp:!!s.opp});
     go({name:'setup',edit:g.id,d:{opp:g.opp,team:g.team,sel,usCol:c.us,oppCol:c.opp,flip:!!g.flip}})},
@@ -405,7 +464,17 @@ const ACT={
   count(){go({name:'game',id:V.id,total:false,minus:false})},
   minus(){V.minus=!V.minus;render();if(V.minus)toast('Minus mode: taps subtract')},
   undo,
-  end(){const g=game(V.id);g.done=true;save();go({name:'summary',id:g.id})},
+  end(){openRes()},
+  editres(){openRes()},
+  reswin(el){readRes();const t=el.dataset.t,r=V.res,a=num(r.us),b=num(r.opp);
+    if(a!==null&&b!==null){toast('The score decides the winner. Clear the score to pick by hand.')}else r.win=r.win===t?'':t;resSync()},
+  rescancel(){V.res=null;render()},
+  ressave(){readRes();const r=V.res,g=game(V.id),a=num(r.us),b=num(r.opp),typed=(r.us!=='')+(r.opp!=='');
+    if(typed&&(a===null||b===null)){toast(typed===1?'Enter both scores, or leave both empty':'Scores must be numbers');return}
+    if(!r.win){toast('Tap the winner first');return}
+    g.win=r.win;if(a!==null)g.score={us:a,opp:b};else delete g.score;
+    g.done=true;save();go({name:'summary',id:g.id})},
+  resskip(){const g=game(V.id);delete g.win;delete g.score;g.done=true;save();go({name:'summary',id:g.id})},
   resume(){const g=game(V.id);g.done=false;save();go({name:'game',id:g.id,total:false,minus:false})},
   delgame(){if(!V.confirmDel){V.confirmDel=true;render();return}S.games=S.games.filter(g=>g.id!==V.id);save();go({name:'home'})},
   share:shareImage,
@@ -423,6 +492,7 @@ document.addEventListener('click',e=>{
   if(el.dataset.act!=='rmot'&&V.confirmOT)V.confirmOT=false;
   const f=ACT[el.dataset.act];if(f)f(el);
 });
+document.addEventListener('input',e=>{if(V.res&&e.target.id&&e.target.id.startsWith('rs-')){readRes();resSync()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){if(e.target.id==='cname')ACT.addstat();else e.target.blur()}});
 
 /* ---------- keep screen on during a game ---------- */
@@ -435,19 +505,24 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function fit(ctx,text,max,size,weight){do{ctx.font=`${weight} ${size}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;size-=2}while(ctx.measureText(text).width>max&&size>18);return text}
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 function drawSummary(g){
-  const W=1080,P=56,HEAD=330,RH=152,FOOT=90,H=HEAD+g.stats.length*RH+FOOT;
+  const sc=g.score,off=sc?124:(g.win?44:0);
+  const W=1080,P=56,HEAD=330+off,RH=152,FOOT=90,H=HEAD+g.stats.length*RH+FOOT;
   const K=cols(g);const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   const F=(w,s)=>`${w} ${s}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
   x.fillStyle='#0f1318';x.fillRect(0,0,W,H);
   const [L,R]=ord(g);x.fillStyle=K[L];x.fillRect(0,0,W/2,10);x.fillStyle=K[R];x.fillRect(W/2,0,W/2,10);
   x.textBaseline='alphabetic';
   x.fillStyle='#8d9aab';x.font=F(700,28);x.textAlign='left';x.fillText('GAME SUMMARY',P,84);
-  x.textAlign='right';x.fillText(fmtDate(g.date),W-P,84);
+  x.textAlign='right';x.fillText(fmtWhen(g),W-P,84);
   const half=W/2-P-50;
   x.textAlign='left';x.fillStyle=K[L];fit(x,tname(g,L),half,68,900);x.fillText(tname(g,L),P,186);
   x.textAlign='right';x.fillStyle=K[R];fit(x,tname(g,R),half,68,900);x.fillText(tname(g,R),W-P,186);
   x.textAlign='center';x.fillStyle='#8d9aab';x.font=F(600,30);x.fillText('vs',W/2,180);
-  x.font=F(600,26);x.fillText('Total, then by period:  '+g.periods.join(' · '),W/2,268);
+  if(g.win){x.font=F(800,26);
+    if(g.win==='draw'){x.fillStyle='#8d9aab';x.textAlign='center';x.fillText('DRAW',W/2,232)}
+    else{const left=g.win===ord(g)[0];x.fillStyle=cols(g)[g.win];x.textAlign=left?'left':'right';x.fillText('WINNER',left?P:W-P,232)}}
+  if(sc){const [l,r]=ord(g);x.font=F(900,92);x.textAlign='left';x.fillStyle=cols(g)[l];x.fillText(String(sc[l]),P,326);x.textAlign='right';x.fillStyle=cols(g)[r];x.fillText(String(sc[r]),W-P,326)}
+  x.textAlign='center';x.fillStyle='#8d9aab';x.font=F(600,26);x.fillText('Total, then by period:  '+g.periods.join(' · '),W/2,268+off);
   g.stats.forEach((s,i)=>{
     const y=HEAD+i*RH;
     x.fillStyle=i%2?'#151a21':'#181e26';rr(x,P-20,y,W-2*P+40,RH-12,22);x.fill();
@@ -471,7 +546,7 @@ function drawSummary(g){
 }
 function shareImage(){
   const g=game(V.id),c=drawSummary(g);
-  const name=`${g.team}-vs-${g.opp}-${new Date(g.date).toISOString().slice(0,10)}`.replace(/[^\w-]+/g,'_')+'.png';
+  const name=`${g.team}-vs-${g.opp}-${new Date(startedAt(g)||g.date).toISOString().slice(0,10)}`.replace(/[^\w-]+/g,'_')+'.png';
   c.toBlob(async b=>{
     if(!b){toast('Could not make the image');return}
     const f=new File([b],name,{type:'image/png'});
