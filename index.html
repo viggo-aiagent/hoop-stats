@@ -189,7 +189,7 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 .sr{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
 .sr .v b{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;display:block;line-height:1.05}
 .sr .v span{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
-.sr .v:last-child{text-align:right}
+.sr .v:nth-child(3){text-align:right}
 .sr .v.u b{color:var(--us)}.sr .v.o b{color:var(--opp)}
 .sr .n{text-align:center;font-weight:700;font-size:14px}
 .cmp{grid-column:1/-1;display:flex;gap:3px;height:6px;margin-top:8px}
@@ -208,7 +208,7 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION='1.5.0'; // keep in step with sw.js
+const VERSION='1.5.1'; // keep in step with sw.js
 const KEY='hoop-stats-v1';
 const CATALOG=[
   {id:'oreb',name:'Offensive rebounds',short:'Off Reb',us:1,opp:1},
