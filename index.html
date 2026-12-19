@@ -206,8 +206,17 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 .sr .v:nth-child(3){text-align:right}
 .sr .v.u b{color:var(--us)}.sr .v.o b{color:var(--opp)}
 .sr .n{text-align:center;font-weight:700;font-size:14px}
-.cmp{grid-column:1/-1;display:flex;gap:3px;height:6px;margin-top:8px}
-.cmp i{border-radius:3px;min-width:0}
+.qs{grid-column:1/-1;display:grid;gap:7px;margin-top:12px}
+.qr{display:grid;grid-template-columns:20px 1fr 30px 1fr 20px;align-items:center;gap:6px}
+.qb{height:4px;display:flex;min-width:0}
+.qb.l{justify-content:flex-end}
+.qb i{display:block;height:100%;border-radius:2px}
+.qb i.u{background:var(--us)}.qb i.o{background:var(--opp)}
+.qv{font-size:12px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;line-height:1}
+.qv.r{text-align:right}.qv.z{color:var(--mute)}
+.qr em{font-style:normal;font-size:11px;font-weight:800;color:var(--mute);text-align:center;letter-spacing:.04em}
+.cmp{grid-column:1/-1;display:flex;gap:3px;height:8px;margin-top:8px}
+.cmp i{border-radius:4px;min-width:0}
 .cmp .u{background:var(--us)}.cmp .o{background:var(--opp)}.cmp .z{background:var(--line);flex:1}
 .actions{margin-top:14px}
 #upd{position:fixed;inset:0;background:rgba(8,10,13,.9);z-index:30;display:grid;place-items:center;padding:24px}
@@ -222,7 +231,7 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION='1.6.1'; // keep in step with sw.js
+const VERSION='1.7.0'; // keep in step with sw.js
 const KEY='hoop-stats-v1';
 const CATALOG=[
   {id:'oreb',name:'Offensive rebounds',short:'Off Reb',us:1,opp:1},
@@ -395,18 +404,30 @@ document.addEventListener('pointerup',e=>{
   const d=rot?e.clientY-swipe.y:e.clientX-swipe.x,o=rot?e.clientX-swipe.x:e.clientY-swipe.y;swipe=null;
   if(Math.abs(d)>40&&Math.abs(d)>Math.abs(o))slideBy(d<0?1:-1);
 });
+// Per-period numbers of one stat, shared by the summary screen and the shared image.
+function quarters(g,s){
+  const [L,R]=ord(g),a=s[L]?g.c[s.id][L]:null,b=s[R]?g.c[s.id][R]:null;
+  return {both:!!(a&&b),max:Math.max(1,...(a||[]),...(b||[])),any:(a?sum(a):0)+(b?sum(b):0)>0,
+    per:g.periods.map((p,i)=>({p,x:a?a[i]:null,y:b?b[i]:null}))};
+}
 function summaryHTML(){
   const g=game(V.id),[L,R]=ord(g);
-  const cell=(s,t)=>s[t]?`<b>${sum(g.c[s.id][t])}</b><span>${g.c[s.id][t].join(' · ')}</span>`:`<b>–</b>`;
+  const cell=(s,t)=>s[t]?`<b>${sum(g.c[s.id][t])}</b>`:`<b>–</b>`;
+  const cl=t=>t==='us'?'u':'o';
+  // per-period rows: the period label in the middle, each team's bar growing outwards from it, value at the edge
+  const chart=s=>{const Q=quarters(g,s);if(!Q.any)return '';
+    const side=(v,t,k)=>v===null?`<span></span><div class="qb"></div>`:`<span class="qv ${v?'':'z'}">${v}</span><div class="qb ${k}"><i class="${cl(t)}" style="width:${Math.round(v/Q.max*100)}%"></i></div>`;
+    const right=(v,t)=>v===null?`<div class="qb"></div><span></span>`:`<div class="qb"><i class="${cl(t)}" style="width:${Math.round(v/Q.max*100)}%"></i></div><span class="qv r ${v?'':'z'}">${v}</span>`;
+    return `<div class="qs">${Q.per.map(q=>`<div class="qr">${side(q.x,L,'l')}<em>${q.p}</em>${right(q.y,R)}</div>`).join('')}</div>`};
   // comparison bar: each side's length is its share of the two totals; only when both teams track the stat
   const cmp=s=>{if(!s.us||!s.opp)return '';const a=sum(g.c[s.id][L]),b=sum(g.c[s.id][R]);
-    return a+b?`<div class="cmp">${a?`<i class="${L==='us'?'u':'o'}" style="flex:${a}"></i>`:''}${b?`<i class="${R==='us'?'u':'o'}" style="flex:${b}"></i>`:''}</div>`:`<div class="cmp"><i class="z"></i></div>`};
+    return a+b?`<div class="cmp">${a?`<i class="${cl(L)}" style="flex:${a}"></i>`:''}${b?`<i class="${cl(R)}" style="flex:${b}"></i>`:''}</div>`:`<div class="cmp"><i class="z"></i></div>`};
   return `<div class="bar"><button class="ib" data-act="home">‹</button><h1>Game summary</h1></div>
   <div class="scroll"><div class="sum">
     <div class="sumh"><div class="${L==='us'?'u':'o'}">${esc(tname(g,L))}</div><small>vs</small><div class="${R==='us'?'u':'o'}">${esc(tname(g,R))}</div></div>
     ${g.win?`<div class="sumr">${[L,R].map((t,i)=>`${i?`<small>${g.win==='draw'?'Draw':''}</small>`:''}<div class="${t==='us'?'u':'o'}">${g.score?`<b>${g.score[t]}</b>`:''}${g.win===t?'<i>Winner</i>':''}</div>`).join('')}</div>`:''}
-    <div class="sumd"><span>${fmtWhen(g)}</span><span>${g.periods.join(' · ')}</span></div>
-    ${g.stats.map(s=>`<div class="sr"><div class="v ${L==='us'?'u':'o'}">${cell(s,L)}</div><div class="n">${esc(s.short)}</div><div class="v ${R==='us'?'u':'o'}">${cell(s,R)}</div>${cmp(s)}</div>`).join('')}
+    <div class="sumd"><span>${fmtWhen(g)}</span></div>
+    ${g.stats.map(s=>`<div class="sr"><div class="v ${L==='us'?'u':'o'}">${cell(s,L)}</div><div class="n">${esc(s.short)}</div><div class="v ${R==='us'?'u':'o'}">${cell(s,R)}</div>${cmp(s)}${chart(s)}</div>`).join('')}
   </div>
   <div class="actions"><button class="btn" data-act="share">Share as image</button>
   <button class="btn alt" data-act="editres">${g.win?'Edit result':'Add result'}</button>
@@ -527,7 +548,8 @@ function fit(ctx,text,max,size,weight){do{ctx.font=`${weight} ${size}px system-u
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 function drawSummary(g){
   const sc=g.score,off=sc?124:(g.win?44:0);
-  const W=1080,P=56,HEAD=330+off,RH=152,FOOT=90,H=HEAD+g.stats.length*RH+FOOT;
+  const Qs=g.stats.map(s=>quarters(g,s)),rowH=Q=>132+(Q.any?Q.per.length*40+14:0);
+  const W=1080,P=56,HEAD=290+off,FOOT=90,H=HEAD+Qs.reduce((n,Q)=>n+rowH(Q),0)+FOOT;
   const K=cols(g);const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   const F=(w,s)=>`${w} ${s}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
   x.fillStyle='#0f1318';x.fillRect(0,0,W,H);
@@ -543,24 +565,32 @@ function drawSummary(g){
     if(g.win==='draw'){x.fillStyle='#8d9aab';x.textAlign='center';x.fillText('DRAW',W/2,232)}
     else{const left=g.win===ord(g)[0];x.fillStyle=cols(g)[g.win];x.textAlign=left?'left':'right';x.fillText('WINNER',left?P:W-P,232)}}
   if(sc){const [l,r]=ord(g);x.font=F(900,92);x.textAlign='left';x.fillStyle=cols(g)[l];x.fillText(String(sc[l]),P,326);x.textAlign='right';x.fillStyle=cols(g)[r];x.fillText(String(sc[r]),W-P,326)}
-  x.textAlign='center';x.fillStyle='#8d9aab';x.font=F(600,26);x.fillText('Total, then by period:  '+g.periods.join(' · '),W/2,268+off);
+  let y=HEAD;
   g.stats.forEach((s,i)=>{
-    const y=HEAD+i*RH;
-    x.fillStyle=i%2?'#151a21':'#181e26';rr(x,P-20,y,W-2*P+40,RH-12,22);x.fill();
+    const Q=Qs[i],rh=rowH(Q);
+    x.fillStyle=i%2?'#151a21':'#181e26';rr(x,P-20,y,W-2*P+40,rh-12,22);x.fill();
     const side=(t,ax,col)=>{
       x.textAlign=ax===P?'left':'right';
       if(!s[t]){x.fillStyle='#4a5565';x.font=F(900,60);x.fillText('–',ax,y+78);return}
-      const v=g.c[s.id][t];
-      x.fillStyle=col;x.font=F(900,64);x.fillText(String(sum(v)),ax,y+66);
-      x.fillStyle='#8d9aab';x.font=F(600,26);x.fillText(v.join(' · '),ax,y+102);
+      x.fillStyle=col;x.font=F(900,64);x.fillText(String(sum(g.c[s.id][t])),ax,y+72);
     };
     side(L,P,K[L]);side(R,W-P,K[R]);
-    if(s.us&&s.opp){const a=sum(g.c[s.id][L]),b=sum(g.c[s.id][R]),bw=W-2*P,by=y+116,bh=10,gap=a&&b?6:0;
-      if(!(a+b)){x.fillStyle='#2c3644';rr(x,P,by,bw,bh,5);x.fill()}
+    x.textAlign='center';x.fillStyle='#f2f5f8';fit(x,s.short,360,38,800);x.fillText(s.short,W/2,y+70);
+    if(s.us&&s.opp){const a=sum(g.c[s.id][L]),b=sum(g.c[s.id][R]),bw=W-2*P,by=y+100,bh=14,gap=a&&b?6:0;
+      if(!(a+b)){x.fillStyle='#2c3644';rr(x,P,by,bw,bh,7);x.fill()}
       else{const lw=Math.round((bw-gap)*a/(a+b));
-        if(a){x.fillStyle=K[L];rr(x,P,by,lw,bh,5);x.fill()}
-        if(b){x.fillStyle=K[R];rr(x,P+lw+gap,by,bw-gap-lw,bh,5);x.fill()}}}
-    x.textAlign='center';x.fillStyle='#f2f5f8';fit(x,s.short,360,38,800);x.fillText(s.short,W/2,y+72);
+        if(a){x.fillStyle=K[L];rr(x,P,by,lw,bh,7);x.fill()}
+        if(b){x.fillStyle=K[R];rr(x,P+lw+gap,by,bw-gap-lw,bh,7);x.fill()}}}
+    if(Q.any){ // per-period rows: label in the middle, a bar per team growing outwards, value at the edge
+      const cx=W/2,mid=46,len=(W-2*P)/2-mid-70;
+      Q.per.forEach((q,j)=>{const yy=y+146+j*40;
+        x.fillStyle='#8d9aab';x.font=F(800,22);x.textAlign='center';x.fillText(q.p,cx,yy+8);
+        const one=(v,t,dir)=>{if(v===null)return;const w=Math.round(v/Q.max*len);
+          if(w){x.fillStyle=K[t];rr(x,dir<0?cx-mid-w:cx+mid,yy-3,Math.max(w,6),6,3);x.fill()}
+          x.fillStyle=v?'#f2f5f8':'#8d9aab';x.font=F(700,24);x.textAlign=dir<0?'left':'right';x.fillText(String(v),dir<0?P:W-P,yy+8)};
+        one(q.x,L,-1);one(q.y,R,1)});
+    }
+    y+=rh;
   });
   x.textAlign='center';x.fillStyle='#5d6878';x.font=F(700,24);x.fillText('Hoop Stats',W/2,H-36);
   return c;
