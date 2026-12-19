@@ -136,7 +136,7 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 .tile.pts{justify-content:flex-start;padding-top:6px}
 .tile.pts .num{font-size:clamp(20px,calc(100cqh / var(--n) * .3),48px)}
 .tile.pts .sub{display:none}
-#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#fff;color:#0f1318;font-weight:700;font-size:14px;padding:10px 16px;border-radius:99px;opacity:0;pointer-events:none;transition:.18s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;z-index:9}
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#fff;color:#0f1318;font-weight:700;font-size:14px;padding:10px 16px;border-radius:18px;opacity:0;pointer-events:none;transition:.18s;white-space:normal;text-align:center;line-height:1.3;width:max-content;max-width:min(92vw,520px);z-index:40}
 #toast.show{opacity:1;transform:translateX(-50%)}
 
 /* show-to-team mode: always landscape. In a portrait window the view is drawn rotated, so the phone is simply turned sideways. */
@@ -222,7 +222,7 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION='1.6.0'; // keep in step with sw.js
+const VERSION='1.6.1'; // keep in step with sw.js
 const KEY='hoop-stats-v1';
 const CATALOG=[
   {id:'oreb',name:'Offensive rebounds',short:'Off Reb',us:1,opp:1},
@@ -268,7 +268,7 @@ const fmtWhen=g=>{const t=startedAt(g);return t?fmtDate(t)+', '+new Date(t).toLo
 
 let V={name:'home'};
 let installEvt=null,toastT=null;
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1600)}
+function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||1600)}
 function go(v){V=v;render();if(v.name==='game'||v.name==='show')wake();else{unwake();showUpdate()}}
 
 /* ---------- render ---------- */
@@ -488,7 +488,7 @@ const ACT={
   end(){openRes()},
   editres(){openRes()},
   reswin(el){readRes();const t=el.dataset.t,r=V.res,a=num(r.us),b=num(r.opp);
-    if(a!==null&&b!==null){toast('The score decides the winner. Clear the score to pick by hand.')}else r.win=r.win===t?'':t;resSync()},
+    if(a!==null&&b!==null){toast('The score decides the winner. Clear the score to pick by hand.',2600)}else r.win=r.win===t?'':t;resSync()},
   rescancel(){V.res=null;render()},
   ressave(){readRes();const r=V.res,g=game(V.id),a=num(r.us),b=num(r.opp),typed=(r.us!=='')+(r.opp!=='');
     if(typed&&(a===null||b===null)){toast(typed===1?'Enter both scores, or leave both empty':'Scores must be numbers');return}
