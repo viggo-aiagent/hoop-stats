@@ -122,6 +122,35 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#fff;color:#0f1318;font-weight:700;font-size:14px;padding:10px 16px;border-radius:99px;opacity:0;pointer-events:none;transition:.18s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;z-index:9}
 #toast.show{opacity:1;transform:translateX(-50%)}
 
+/* show-to-team mode: always landscape. In a portrait window the view is drawn rotated, so the phone is simply turned sideways. */
+.land{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;padding:8px 12px 10px;gap:8px}
+@media (orientation:portrait){.land{inset:auto;top:0;left:0;width:100vh;width:100dvh;height:100vw;transform-origin:top left;transform:rotate(90deg) translateY(-100%)}}
+.lhead{display:flex;align-items:center;gap:10px}
+.lt{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:center;gap:14px;white-space:nowrap}
+.sname{font-size:30px;font-weight:900;text-transform:uppercase;line-height:1;overflow:hidden;text-overflow:ellipsis}
+.sper{color:var(--mute);font-weight:800;letter-spacing:.12em;font-size:15px;text-transform:uppercase}
+.nav{flex:none;width:52px;height:44px;border-radius:12px;background:var(--panel2);font-size:22px;font-weight:800}
+.nav:disabled{opacity:.25}
+.panels{flex:1;display:flex;gap:8px;min-height:0}
+.panels.in{animation:slin .16s ease-out}
+@keyframes slin{from{opacity:.2;transform:translateX(var(--dx,0))}to{opacity:1;transform:none}}
+.pn{flex:var(--f,1) 1 0;min-width:0;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;container-type:size;padding:6px 4px;gap:2px}
+.pn.us{background:var(--us);color:var(--us-ink)}
+.pn.opp{background:var(--opp);color:var(--opp-ink)}
+.pn.none{background:transparent;border:2px dashed var(--line);color:var(--mute);gap:6px}
+.pn.none.us .tn{color:var(--us)}
+.pn.none.opp .tn{color:var(--opp)}
+.pn .nt{font-size:clamp(12px,7cqw,16px);font-weight:700}
+.pn .tn{font-size:clamp(13px,8cqw,22px);font-weight:800;text-transform:uppercase;letter-spacing:.05em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 8px}
+.pn b{font-size:120px;font-size:min(70cqw,62cqh);line-height:.95;font-weight:900;font-variant-numeric:tabular-nums}
+.pn b.l3{font-size:90px;font-size:min(46cqw,62cqh)}
+.pn .bd{font-size:clamp(13px,7cqw,22px);font-weight:800;opacity:.85;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lfoot{display:flex;gap:8px;align-items:stretch}
+.lfoot .periods{flex:1;padding:0;min-width:0}
+.lfoot .pc{height:46px}
+.btn.back{background:var(--text);color:#0f1318;width:auto;padding:0 20px;font-size:16px;white-space:nowrap;flex:none}
+.ib.showb{flex:1;justify-content:center;display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:transparent}
+
 /* summary */
 .sum{background:var(--panel);border-radius:16px;overflow:hidden}
 .sumh{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;padding:16px 14px 6px;align-items:baseline;font-weight:900;font-size:19px}
@@ -146,7 +175,7 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION='1.1.1'; // keep in step with sw.js
+const VERSION='1.2.0'; // keep in step with sw.js
 const KEY='hoop-stats-v1';
 const CATALOG=[
   {id:'oreb',name:'Offensive rebounds',short:'Off Reb',us:1,opp:1},
@@ -187,12 +216,12 @@ const fmtDate=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'
 let V={name:'home'};
 let installEvt=null,toastT=null;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1600)}
-function go(v){V=v;render();if(v.name==='game')wake();else{unwake();showUpdate()}}
+function go(v){V=v;render();if(v.name==='game'||v.name==='show')wake();else{unwake();showUpdate()}}
 
 /* ---------- render ---------- */
 function render(){
   const a=$('#app');
-  a.innerHTML=({home:homeHTML,setup:setupHTML,game:gameHTML,summary:summaryHTML}[V.name])();
+  a.innerHTML=({home:homeHTML,setup:setupHTML,game:gameHTML,show:showHTML,summary:summaryHTML}[V.name])();
   paint(V.name==='setup'?V.d:V.id?game(V.id):null);
 }
 function homeHTML(){
@@ -235,7 +264,7 @@ function tileHTML(g,s,t){
 function gameHTML(){
   const g=game(V.id);
   const chips=g.periods.map((p,i)=>`<button class="pc ${!V.total&&i===g.cur?'on':''} ${V.total&&i===g.cur?'last':''}" data-act="period" data-i="${i}">${p}</button>`).join('');
-  return `<div class="bar"><button class="ib" data-act="home">‹</button><h1><small style="padding-left:0">vs</small><span class="o">${esc(g.opp)}</span></h1>
+  return `<div class="bar"><button class="ib" data-act="home">‹</button><button class="ib showb" data-act="show">Show</button>
     <button class="ib" data-act="undo" ${g.log.length?'':'disabled'}>↶</button>
     <button class="ib ${V.minus?'on':''}" data-act="minus">−1</button>
     <button class="ib" data-act="settings" aria-label="Game settings">⚙</button>
@@ -244,6 +273,36 @@ function gameHTML(){
   <div class="teams"><div class="u">${esc(g.team)}</div><div class="o">${esc(g.opp)}</div></div>
   <div class="grid ${V.total?'total':''} ${V.minus?'minus':''}" style="--n:${g.stats.length}">${g.stats.map(s=>`<div class="row">${tileHTML(g,s,'us')}${tileHTML(g,s,'opp')}</div>`).join('')}</div>`;
 }
+function showHTML(){
+  const g=game(V.id),T=V.p==='T',per=T?'Total':g.periods[V.p],n=g.stats.length;
+  V.i=Math.max(0,Math.min(n-1,V.i||0));
+  const s=g.stats[V.i],val=t=>s[t]?(T?sum(g.c[s.id][t]):g.c[s.id][t][V.p]):0;
+  // card width follows each team's share of the two values, kept between 28% and 72% so the smaller one stays readable
+  const a=val('us'),b=val('opp'),share=!s.opp?.72:!s.us?.28:a+b?Math.min(.72,Math.max(.28,a/(a+b))):.5;
+  const pn=t=>{const f=(t==='us'?share:1-share).toFixed(3),nm=esc(t==='us'?g.team:g.opp);
+    if(!s[t])return `<div class="pn none ${t}" style="--f:${f}"><span class="tn">${nm}</span><span class="nt">Not tracked</span></div>`;
+    const v=g.c[s.id][t],x=val(t);
+    return `<div class="pn ${t}" style="--f:${f}"><span class="tn">${nm}</span><b class="${String(x).length>2?'l3':''}">${x}</b>${T?`<span class="bd">${v.join(' · ')}</span>`:''}</div>`};
+  const chips=g.periods.map((p,i)=>`<button class="pc ${V.p===i?'on':''}" data-act="showper" data-p="${i}">${p}</button>`).join('');
+  return `<div class="land">
+    <div class="lhead"><button class="nav" data-act="slide" data-d="-1" ${V.i<=0?'disabled':''} aria-label="Previous stat">‹</button>
+      <div class="lt"><span class="sname">${esc(s.short)}</span><span class="sper">${per} · ${V.i+1}/${n}</span></div>
+      <button class="nav" data-act="slide" data-d="1" ${V.i>=n-1?'disabled':''} aria-label="Next stat">›</button></div>
+    <div class="panels ${V.dir?'in':''}" style="--dx:${(V.dir||0)*40}px">${pn('us')}${pn('opp')}</div>
+    <div class="lfoot"><div class="periods">${chips}<button class="pc tot ${T?'on':''}" data-act="showper" data-p="T">Total</button></div>
+      <button class="btn back" data-act="count">Back to counting</button></div>
+  </div>`;
+}
+function slideBy(d){const n=game(V.id).stats.length,i=Math.max(0,Math.min(n-1,V.i+d));if(i===V.i)return;V.i=lastSlide=i;V.dir=d;render();V.dir=0}
+let lastSlide=0,swipe=null;
+document.addEventListener('pointerdown',e=>{if(V.name==='show')swipe={x:e.clientX,y:e.clientY}});
+document.addEventListener('pointerup',e=>{
+  if(V.name!=='show'||!swipe)return;
+  const rot=matchMedia('(orientation:portrait)').matches;
+  // when drawn rotated, the view's left-right axis runs down the screen
+  const d=rot?e.clientY-swipe.y:e.clientX-swipe.x,o=rot?e.clientX-swipe.x:e.clientY-swipe.y;swipe=null;
+  if(Math.abs(d)>40&&Math.abs(d)>Math.abs(o))slideBy(d<0?1:-1);
+});
 function summaryHTML(){
   const g=game(V.id);
   const cell=(s,t)=>s[t]?`<b>${sum(g.c[s.id][t])}</b><span>${g.c[s.id][t].join(' · ')}</span>`:`<b>–</b>`;
@@ -315,6 +374,10 @@ const ACT={
   total(){V.total=!V.total;render()},
   ot(){const g=game(V.id);const n=g.periods.filter(p=>p.startsWith('OT')).length;if(n>=3){toast('Max 3 overtimes');return}
     g.periods.push('OT'+(n?n+1:''));Object.keys(g.c).forEach(k=>{g.c[k].us.push(0);g.c[k].opp.push(0)});g.cur=g.periods.length-1;V.total=false;save();render()},
+  show(){const g=game(V.id);go({name:'show',id:g.id,p:V.total?'T':g.cur,i:lastSlide})},
+  showper(el){V.p=el.dataset.p==='T'?'T':+el.dataset.p;render()},
+  slide(el){slideBy(+el.dataset.d)},
+  count(){go({name:'game',id:V.id,total:false,minus:false})},
   minus(){V.minus=!V.minus;render();if(V.minus)toast('Minus mode: taps subtract')},
   undo,
   end(){const g=game(V.id);g.done=true;save();go({name:'summary',id:g.id})},
@@ -340,7 +403,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='
 let lock=null;
 async function wake(){try{if('wakeLock' in navigator&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}}catch(e){}}
 function unwake(){try{if(lock){lock.release();lock=null}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&V.name==='game')wake()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(V.name==='game'||V.name==='show'))wake()});
 
 /* ---------- summary image ---------- */
 function fit(ctx,text,max,size,weight){do{ctx.font=`${weight} ${size}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;size-=2}while(ctx.measureText(text).width>max&&size>18);return text}
@@ -395,7 +458,7 @@ window.addEventListener('appinstalled',()=>{installEvt=null;S.dismissed=true;sav
 /* New version: the new service worker waits; this prompt makes the user switch to it. Held back while counting a game. */
 let waitingSW=null,reloading=false;
 function showUpdate(){
-  if(!waitingSW||V.name==='game'||$('#upd'))return;
+  if(!waitingSW||V.name==='game'||V.name==='show'||$('#upd'))return;
   const o=document.createElement('div');o.id='upd';
   o.innerHTML='<div class="box"><b>New version available</b><p>Update Hoop Stats to continue. Your saved games are kept.</p><button class="btn" data-act="update">Update now</button></div>';
   document.body.appendChild(o);
