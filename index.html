@@ -65,6 +65,9 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 .sw{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px;justify-items:center}
 .sw button{width:100%;max-width:36px;aspect-ratio:1;border-radius:50%;border:2px solid var(--line)}
 .sw button.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--text)}
+.swap{display:flex;align-items:center;justify-content:space-between;margin:0 4px 8px}
+.swap h2{margin:0}
+.swap button{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);font-size:13px;font-weight:800}
 .shead{padding:0 4px 8px;font-size:13px;color:var(--mute)}
 .srow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .srow.cust{grid-template-columns:1fr 1fr 30px}
@@ -154,12 +157,12 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 /* summary */
 .sum{background:var(--panel);border-radius:16px;overflow:hidden}
 .sumh{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;padding:16px 14px 6px;align-items:baseline;font-weight:900;font-size:19px}
-.sumh .u{color:var(--us)}.sumh .o{color:var(--opp);text-align:right}.sumh small{color:var(--mute);font-weight:600;font-size:13px}
+.sumh .u{color:var(--us)}.sumh .o{color:var(--opp)}.sumh>div:last-child{text-align:right}.sumh small{color:var(--mute);font-weight:600;font-size:13px}
 .sumd{padding:0 14px 12px;color:var(--mute);font-size:13px;display:flex;justify-content:space-between}
 .sr{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
 .sr .v b{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;display:block;line-height:1.05}
 .sr .v span{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
-.sr .v.o{text-align:right}
+.sr .v:last-child{text-align:right}
 .sr .v.u b{color:var(--us)}.sr .v.o b{color:var(--opp)}
 .sr .n{text-align:center;font-weight:700;font-size:14px}
 .actions{margin-top:14px}
@@ -175,7 +178,7 @@ h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 <div id="toast"></div>
 <script>
 'use strict';
-const VERSION='1.2.0'; // keep in step with sw.js
+const VERSION='1.3.0'; // keep in step with sw.js
 const KEY='hoop-stats-v1';
 const CATALOG=[
   {id:'oreb',name:'Offensive rebounds',short:'Off Reb',us:1,opp:1},
@@ -210,6 +213,8 @@ function load(){
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save to phone storage')}}
 const allStats=()=>CATALOG.concat(S.custom.map(c=>({id:c.id,name:c.name,short:c.name,us:1,opp:1,custom:1})));
 const game=id=>S.games.find(g=>g.id===id);
+const ord=o=>o&&o.flip?['opp','us']:['us','opp']; // which team is drawn on the left, then the right
+const tname=(g,t)=>t==='us'?g.team:g.opp;
 const statList=()=>{const a=allStats();if(V.edit){const g=game(V.edit);g.stats.forEach(s=>{if(!a.some(x=>x.id===s.id))a.push({id:s.id,name:s.name,short:s.short})})}return a};
 const fmtDate=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
 
@@ -233,19 +238,20 @@ function homeHTML(){
     else if(ios)inst=`<div class="install"><div class="grow">To install: tap Share, then “Add to Home Screen”.</div><button class="x" data-act="noinstall">✕</button></div>`;
   }
   const games=S.games.slice().sort((a,b)=>b.date-a.date);
-  const list=games.length?games.map(g=>`<button class="card" data-act="open" data-id="${g.id}"><div class="grow"><b>vs ${esc(g.opp)}</b><span>${fmtDate(g.date)} · ${esc(g.team)}</span></div><span class="tag ${g.done?'':'live'}">${g.done?'FINAL':'IN PROGRESS'}</span></button>`).join(''):`<div class="empty">No games yet. Start one before tip-off.</div>`;
+  const list=games.length?games.map(g=>`<button class="card" data-act="open" data-id="${g.id}"><div class="grow"><b>${esc(g.team)} vs ${esc(g.opp)}</b><span>${fmtDate(g.date)}</span></div><span class="tag ${g.done?'':'live'}">${g.done?'FINAL':'IN PROGRESS'}</span></button>`).join(''):`<div class="empty">No games yet. Start one before tip-off.</div>`;
   return `<div class="scroll"><div class="hero"><div class="logo">Hoop<i>Stats</i></div><p>Team stats per quarter, courtside.</p></div>${inst}
   <button class="btn" data-act="new">New game</button><h2>Games</h2>${list}</div><div class="ver">v${VERSION}</div>`;
 }
 function setupHTML(){
-  const d=V.d,ed=!!V.edit;
+  const d=V.d,ed=!!V.edit,O=ord(d);
   const sw=t=>`<div class="sw">${COLORS.map(c=>`<button style="background:${c}" class="${d[t+'Col']===c?'on':''}" data-act="color" data-t="${t}" data-c="${c}" aria-label="colour"></button>`).join('')}</div>`;
   const team=(t,id,lab,ph)=>`<div class="tcard ${t}"><span>${lab}</span><input id="${id}" value="${esc(d[id])}" placeholder="${ph}" autocomplete="off" autocapitalize="words" enterkeyhint="done">${sw(t)}</div>`;
   const st=(s,t)=>{const on=(d.sel[s.id]||{})[t];return `<button class="st ${t} ${on?'on':''}" role="switch" aria-checked="${!!on}" data-act="tog" data-id="${s.id}" data-t="${t}"><span class="n">${esc(s.short||s.name)}</span><i></i></button>`};
-  const rows=statList().map(s=>`<div class="srow ${s.custom?'cust':''}">${st(s,'us')}${st(s,'opp')}${s.custom?`<button class="del" data-act="delstat" data-id="${s.id}" aria-label="Remove stat">✕</button>`:''}</div>`).join('');
+  const rows=statList().map(s=>`<div class="srow ${s.custom?'cust':''}">${st(s,O[0])}${st(s,O[1])}${s.custom?`<button class="del" data-act="delstat" data-id="${s.id}" aria-label="Remove stat">✕</button>`:''}</div>`).join('');
   return `<div class="bar"><button class="ib" data-act="${ed?'backgame':'home'}">‹</button><h1>${ed?'Game settings':'New game'}</h1></div>
   <div class="scroll">
-    <div class="two">${team('us','team','Our team','Team name')}${team('opp','opp','Opponent','Opponent name')}</div>
+    <div class="swap"><h2>Teams</h2><button data-act="flip" aria-label="Swap team sides">⇄ Swap sides</button></div>
+    <div class="two">${O.map(t=>t==='us'?team('us','team','Team 1','Team 1 name'):team('opp','opp','Team 2','Team 2 name')).join('')}</div>
     <h2>Stats to track</h2>
     <div class="shead">${ed?'Tap a card to switch it on or off. Counts so far are kept.':'Tap a card to switch it on or off. Remembered for next game.'}</div>
     ${rows}
@@ -262,7 +268,7 @@ function tileHTML(g,s,t){
   return `<button class="tile ${t}" data-tile="${s.id}-${t}" data-s="${s.id}" data-t="${t}" data-d="1"><span class="lab">${esc(s.short)}</span><span class="num">${num}</span><span class="sub">${sub}</span></button>`;
 }
 function gameHTML(){
-  const g=game(V.id);
+  const g=game(V.id),O=ord(g);
   const chips=g.periods.map((p,i)=>`<button class="pc ${!V.total&&i===g.cur?'on':''} ${V.total&&i===g.cur?'last':''}" data-act="period" data-i="${i}">${p}</button>`).join('');
   return `<div class="bar"><button class="ib" data-act="home">‹</button><button class="ib showb" data-act="show">Show</button>
     <button class="ib" data-act="undo" ${g.log.length?'':'disabled'}>↶</button>
@@ -270,8 +276,8 @@ function gameHTML(){
     <button class="ib" data-act="settings" aria-label="Game settings">⚙</button>
     <button class="ib" data-act="end">End</button></div>
   <div class="periods">${chips}<button class="pc ot" data-act="ot">+OT</button><button class="pc tot ${V.total?'on':''}" data-act="total">Total</button></div>
-  <div class="teams"><div class="u">${esc(g.team)}</div><div class="o">${esc(g.opp)}</div></div>
-  <div class="grid ${V.total?'total':''} ${V.minus?'minus':''}" style="--n:${g.stats.length}">${g.stats.map(s=>`<div class="row">${tileHTML(g,s,'us')}${tileHTML(g,s,'opp')}</div>`).join('')}</div>`;
+  <div class="teams">${O.map(t=>`<div class="${t==='us'?'u':'o'}">${esc(tname(g,t))}</div>`).join('')}</div>
+  <div class="grid ${V.total?'total':''} ${V.minus?'minus':''}" style="--n:${g.stats.length}">${g.stats.map(s=>`<div class="row">${tileHTML(g,s,O[0])}${tileHTML(g,s,O[1])}</div>`).join('')}</div>`;
 }
 function showHTML(){
   const g=game(V.id),T=V.p==='T',per=T?'Total':g.periods[V.p],n=g.stats.length;
@@ -288,7 +294,7 @@ function showHTML(){
     <div class="lhead"><button class="nav" data-act="slide" data-d="-1" ${V.i<=0?'disabled':''} aria-label="Previous stat">‹</button>
       <div class="lt"><span class="sname">${esc(s.short)}</span><span class="sper">${per} · ${V.i+1}/${n}</span></div>
       <button class="nav" data-act="slide" data-d="1" ${V.i>=n-1?'disabled':''} aria-label="Next stat">›</button></div>
-    <div class="panels ${V.dir?'in':''}" style="--dx:${(V.dir||0)*40}px">${pn('us')}${pn('opp')}</div>
+    <div class="panels ${V.dir?'in':''}" style="--dx:${(V.dir||0)*40}px">${ord(g).map(pn).join('')}</div>
     <div class="lfoot"><div class="periods">${chips}<button class="pc tot ${T?'on':''}" data-act="showper" data-p="T">Total</button></div>
       <button class="btn back" data-act="count">Back to counting</button></div>
   </div>`;
@@ -304,13 +310,13 @@ document.addEventListener('pointerup',e=>{
   if(Math.abs(d)>40&&Math.abs(d)>Math.abs(o))slideBy(d<0?1:-1);
 });
 function summaryHTML(){
-  const g=game(V.id);
+  const g=game(V.id),[L,R]=ord(g);
   const cell=(s,t)=>s[t]?`<b>${sum(g.c[s.id][t])}</b><span>${g.c[s.id][t].join(' · ')}</span>`:`<b>–</b>`;
   return `<div class="bar"><button class="ib" data-act="home">‹</button><h1>Game summary</h1></div>
   <div class="scroll"><div class="sum">
-    <div class="sumh"><div class="u">${esc(g.team)}</div><small>vs</small><div class="o">${esc(g.opp)}</div></div>
+    <div class="sumh"><div class="${L==='us'?'u':'o'}">${esc(tname(g,L))}</div><small>vs</small><div class="${R==='us'?'u':'o'}">${esc(tname(g,R))}</div></div>
     <div class="sumd"><span>${fmtDate(g.date)}</span><span>${g.periods.join(' · ')}</span></div>
-    ${g.stats.map(s=>`<div class="sr"><div class="v u">${cell(s,'us')}</div><div class="n">${esc(s.short)}</div><div class="v o">${cell(s,'opp')}</div></div>`).join('')}
+    ${g.stats.map(s=>`<div class="sr"><div class="v ${L==='us'?'u':'o'}">${cell(s,L)}</div><div class="n">${esc(s.short)}</div><div class="v ${R==='us'?'u':'o'}">${cell(s,R)}</div></div>`).join('')}
   </div>
   <div class="actions"><button class="btn" data-act="share">Share as image</button>
   <button class="btn alt" data-act="resume">Back to counting</button>
@@ -329,7 +335,7 @@ function startGame(){
   const stats=allStats().filter(s=>d.sel[s.id]&&(d.sel[s.id].us||d.sel[s.id].opp)).map(s=>{
     const o={id:s.id,name:s.name,short:s.short,us:!!d.sel[s.id].us,opp:!!d.sel[s.id].opp};if(s.steps)o.steps=s.steps;return o});
   if(!stats.length){toast('Pick at least one stat');return}
-  const g={id:Date.now().toString(36),date:Date.now(),team:d.team||'Us',opp:d.opp||'Opponent',usCol:d.usCol,oppCol:d.oppCol,stats,periods:['Q1','Q2','Q3','Q4'],c:{},cur:0,log:[],done:false};
+  const g={id:Date.now().toString(36),date:Date.now(),team:d.team||'Team 1',opp:d.opp||'Team 2',usCol:d.usCol,oppCol:d.oppCol,flip:!!d.flip,stats,periods:['Q1','Q2','Q3','Q4'],c:{},cur:0,log:[],done:false};
   stats.forEach(s=>g.c[s.id]={us:[0,0,0,0],opp:[0,0,0,0]});
   S.team=d.team;S.usCol=d.usCol;S.prefs=d.sel;S.games.push(g);save();
   go({name:'game',id:g.id,total:false,minus:false});
@@ -358,9 +364,10 @@ const ACT={
   delstat(el){readDraft();S.custom=S.custom.filter(c=>c.id!==el.dataset.id);delete V.d.sel[el.dataset.id];save();render()},
   color(el){readDraft();const d=V.d,t=el.dataset.t,o=t==='us'?'opp':'us',c=el.dataset.c;
     if(d[o+'Col']===c)d[o+'Col']=d[t+'Col'];d[t+'Col']=c;const y=$('.scroll').scrollTop;render();$('.scroll').scrollTop=y},
+  flip(){readDraft();V.d.flip=!V.d.flip;const y=$('.scroll').scrollTop;render();$('.scroll').scrollTop=y},
   start:startGame,
   settings(){const g=game(V.id),c=cols(g),sel={};g.stats.forEach(s=>sel[s.id]={us:!!s.us,opp:!!s.opp});
-    go({name:'setup',edit:g.id,d:{opp:g.opp,team:g.team,sel,usCol:c.us,oppCol:c.opp}})},
+    go({name:'setup',edit:g.id,d:{opp:g.opp,team:g.team,sel,usCol:c.us,oppCol:c.opp,flip:!!g.flip}})},
   backgame(){go({name:'game',id:V.edit,total:false,minus:false})},
   saveedit(){readDraft();const d=V.d,g=game(V.edit);
     const stats=statList().filter(s=>d.sel[s.id]&&(d.sel[s.id].us||d.sel[s.id].opp)).map(s=>{
@@ -368,7 +375,7 @@ const ACT={
     if(!stats.length){toast('Pick at least one stat');return}
     const z=()=>g.periods.map(()=>0);
     stats.forEach(s=>{if(!g.c[s.id])g.c[s.id]={us:z(),opp:z()}});
-    g.stats=stats;g.team=d.team||'Us';g.opp=d.opp||'Opponent';g.usCol=d.usCol;g.oppCol=d.oppCol;save();
+    g.stats=stats;g.team=d.team||'Team 1';g.opp=d.opp||'Team 2';g.usCol=d.usCol;g.oppCol=d.oppCol;g.flip=!!d.flip;save();
     go({name:'game',id:g.id,total:false,minus:false})},
   period(el){const g=game(V.id);g.cur=+el.dataset.i;V.total=false;save();render()},
   total(){V.total=!V.total;render()},
@@ -413,13 +420,13 @@ function drawSummary(g){
   const K=cols(g);const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   const F=(w,s)=>`${w} ${s}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
   x.fillStyle='#0f1318';x.fillRect(0,0,W,H);
-  x.fillStyle=K.us;x.fillRect(0,0,W/2,10);x.fillStyle=K.opp;x.fillRect(W/2,0,W/2,10);
+  const [L,R]=ord(g);x.fillStyle=K[L];x.fillRect(0,0,W/2,10);x.fillStyle=K[R];x.fillRect(W/2,0,W/2,10);
   x.textBaseline='alphabetic';
   x.fillStyle='#8d9aab';x.font=F(700,28);x.textAlign='left';x.fillText('GAME SUMMARY',P,84);
   x.textAlign='right';x.fillText(fmtDate(g.date),W-P,84);
   const half=W/2-P-50;
-  x.textAlign='left';x.fillStyle=K.us;fit(x,g.team,half,68,900);x.fillText(g.team,P,186);
-  x.textAlign='right';x.fillStyle=K.opp;fit(x,g.opp,half,68,900);x.fillText(g.opp,W-P,186);
+  x.textAlign='left';x.fillStyle=K[L];fit(x,tname(g,L),half,68,900);x.fillText(tname(g,L),P,186);
+  x.textAlign='right';x.fillStyle=K[R];fit(x,tname(g,R),half,68,900);x.fillText(tname(g,R),W-P,186);
   x.textAlign='center';x.fillStyle='#8d9aab';x.font=F(600,30);x.fillText('vs',W/2,180);
   x.font=F(600,26);x.fillText('Total, then by period:  '+g.periods.join(' · '),W/2,268);
   g.stats.forEach((s,i)=>{
@@ -432,7 +439,7 @@ function drawSummary(g){
       x.fillStyle=col;x.font=F(900,64);x.fillText(String(sum(v)),ax,y+66);
       x.fillStyle='#8d9aab';x.font=F(600,26);x.fillText(v.join(' · '),ax,y+102);
     };
-    side('us',P,K.us);side('opp',W-P,K.opp);
+    side(L,P,K[L]);side(R,W-P,K[R]);
     x.textAlign='center';x.fillStyle='#f2f5f8';fit(x,s.short,360,38,800);x.fillText(s.short,W/2,y+72);
   });
   x.textAlign='center';x.fillStyle='#5d6878';x.font=F(700,24);x.fillText('Hoop Stats',W/2,H-36);

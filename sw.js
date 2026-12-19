@@ -1,4 +1,4 @@
-const VERSION='1.2.0'; // keep in step with index.html
+const VERSION='1.3.0'; // keep in step with index.html
 const C='hoop-stats-'+VERSION;
 const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 // A new version installs and then waits until the page tells it to take over (the "Update now" button).
